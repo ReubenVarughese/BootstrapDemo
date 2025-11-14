@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bootstrap Example</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    /* Flip-grid cell styles */
+    .flip-grid-inner { display: grid; grid-template-columns: repeat(5, 48px); grid-gap: 6px; justify-content: center; }
+    .flip-cell { width:48px; height:48px; background:white; border:1px solid #ccc; cursor:pointer; }
+    .flip-cell.black { background:black; }
+    html { scroll-behavior: smooth; }
+  </style>
+</head>
+<body>
+  <!-- Navbar linking to main sections -->
+  <nav class="navbar navbar-expand-lg navbar-light bg-light">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="#">BootstrapDemo</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarSupportedContent">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item"><a class="nav-link" href="#grid">Grid</a></li>
+          <li class="nav-item"><a class="nav-link" href="BootstrapFlipGrid.html">Flip Grid</a></li>
+          <li class="nav-item"><a class="nav-link" href="BootstrapTable.html">Demo Table</a></li>
+          <li class="nav-item"><a class="nav-link" href="BootstrapCard.html">Card</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container text-center">
+    <h1 class="mt-5">Bootstrap Demo</h1>
+  </div>
+  
+  <script>
+    // Button -> append a row to the demo table and show a toast
+    document.addEventListener('DOMContentLoaded', function () {
+      const btn = document.getElementById('addRowBtn');
+      const tableBody = document.querySelector('#demoTable tbody');
+      let counter = tableBody ? tableBody.querySelectorAll('tr').length + 1 : 1;
+
+      if (btn && tableBody) {
+        btn.addEventListener('click', function () {
+          const now = new Date();
+          const tr = document.createElement('tr');
+          tr.innerHTML = `\n            <th scope="row">${counter}</th>\n            <td>Item ${counter}</td>\n            <td>${now.toLocaleTimeString()}</td>\n          `;
+          tableBody.appendChild(tr);
+
+          // update toast message and show
+          const toastEl = document.getElementById('liveToast');
+          const toastBody = document.getElementById('toastBody');
+          if (toastBody) toastBody.textContent = `Added row ${counter}`;
+          if (toastEl && typeof bootstrap !== 'undefined') {
+            const toast = new bootstrap.Toast(toastEl);
+            toast.show();
+          }
+
+          counter += 1;
+        });
+      }
+
+      // --- 5x5 Flip Grid generator and logic ---
+      const flipHost = document.getElementById('flipGrid');
+      if (flipHost) {
+        const size = 5;
+        const inner = document.createElement('div');
+        inner.className = 'flip-grid-inner';
+
+        // Create cells with data-r and data-c attributes
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const cell = document.createElement('div');
+            cell.className = 'flip-cell';
+            cell.dataset.r = r;
+            cell.dataset.c = c;
+            cell.title = `Row ${r+1}, Col ${c+1}`;
+            inner.appendChild(cell);
+          }
+        }
+
+        // Attach event listener using delegation on inner
+        inner.addEventListener('click', function (e) {
+          const el = e.target.closest('.flip-cell');
+          if (!el) return;
+          const r = parseInt(el.dataset.r, 10);
+          const c = parseInt(el.dataset.c, 10);
+
+          // list of coords to toggle: self + up/down/left/right
+          const toToggle = [ [r,c], [r-1,c], [r+1,c], [r,c-1], [r,c+1] ];
+          toToggle.forEach(([rr,cc]) => {
+            if (rr >= 0 && rr < size && cc >= 0 && cc < size) {
+              const selector = `.flip-cell[data-r="${rr}"][data-c="${cc}"]`;
+              const target = inner.querySelector(selector);
+              if (target) {
+                target.classList.toggle('black');
+              }
+            }
+          });
+        });
+
+        flipHost.appendChild(inner);
+        // wire reset button to clear all black cells
+        const resetBtn = document.getElementById('resetFlipBtn');
+        if (resetBtn) {
+          resetBtn.addEventListener('click', function () {
+            inner.querySelectorAll('.flip-cell.black').forEach(function (cell) {
+              cell.classList.remove('black');
+            });
+          });
+        }
+      }
+    });
+  </script>
+
+  <!-- Bootstrap JS (for interactive components) -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <div class="container text-center">
+    <h2 class="mt-4">Grid</h2>
+    <div id="grid" class="mb-4">
+      <!-- Sequential numbering left-to-right -->
+      <div class="container">
+        <!-- generate rows statically for simplicity -->
+        <!-- row 1 -->
+        <div class="row">
+          <div class="col p-2 border text-center bg-light">1</div>
+        </div>
+
+        <!-- row 2 -->
+        <div class="row">
+          <div class="col p-2 border text-center bg-secondary text-white">1</div>
+          <div class="col p-2 border text-center bg-secondary text-white">2</div>
+        </div>
+
+        <!-- row 3 -->
+        <div class="row">
+          <div class="col p-2 border text-center bg-light">1</div>
+          <div class="col p-2 border text-center bg-light">2</div>
+          <div class="col p-2 border text-center bg-light">3</div>
+        </div>
+
+        <!-- row 4 -->
+        <div class="row">
+          <div class="col p-2 border text-center bg-secondary text-white">1</div>
+          <div class="col p-2 border text-center bg-secondary text-white">2</div>
+          <div class="col p-2 border text-center bg-secondary text-white">3</div>
+          <div class="col p-2 border text-center bg-secondary text-white">4</div>
+        </div>
+
+        <!-- row 5 -->
+        <div class="row">
+          <div class="col p-2 border text-center bg-light">1</div>
+          <div class="col p-2 border text-center bg-light">2</div>
+          <div class="col p-2 border text-center bg-light">3</div>
+          <div class="col p-2 border text-center bg-light">4</div>
+          <div class="col p-2 border text-center bg-light">5</div>
+        </div>
+
+        <!-- row 6 -->
+        <div class="row">
+          <div class="col p-2 border text-center bg-secondary text-white">1</div>
+          <div class="col p-2 border text-center bg-secondary text-white">2</div>
+          <div class="col p-2 border text-center bg-secondary text-white">3</div>
+          <div class="col p-2 border text-center bg-secondary text-white">4</div>
+          <div class="col p-2 border text-center bg-secondary text-white">5</div>
+          <div class="col p-2 border text-center bg-secondary text-white">6</div>
+        </div>
+
+        <!-- row 7 -->
+        <div class="row">
+          <div class="col p-2 border text-center bg-light">1</div>
+          <div class="col p-2 border text-center bg-light">2</div>
+          <div class="col p-2 border text-center bg-light">3</div>
+          <div class="col p-2 border text-center bg-light">4</div>
+          <div class="col p-2 border text-center bg-light">5</div>
+          <div class="col p-2 border text-center bg-light">6</div>
+          <div class="col p-2 border text-center bg-light">7</div>
+        </div>
+
+        <!-- row 8 -->
+        <div class="row">
+          <div class="col p-2 border text-center bg-secondary text-white">1</div>
+          <div class="col p-2 border text-center bg-secondary text-white">2</div>
+          <div class="col p-2 border text-center bg-secondary text-white">3</div>
+          <div class="col p-2 border text-center bg-secondary text-white">4</div>
+          <div class="col p-2 border text-center bg-secondary text-white">5</div>
+          <div class="col p-2 border text-center bg-secondary text-white">6</div>
+          <div class="col p-2 border text-center bg-secondary text-white">7</div>
+          <div class="col p-2 border text-center bg-secondary text-white">8</div>
+        </div>
+
+        <!-- row 9 -->
+         <div class="row">
+          <div class="col p-2 border text-center bg-light">1</div>
+          <div class="col p-2 border text-center bg-light">2</div>
+          <div class="col p-2 border text-center bg-light">3</div>
+          <div class="col p-2 border text-center bg-light">4</div>
+          <div class="col p-2 border text-center bg-light">5</div>
+          <div class="col p-2 border text-center bg-light">6</div>
+          <div class="col p-2 border text-center bg-light">7</div>
+          <div class="col p-2 border text-center bg-light">8</div>
+          <div class="col p-2 border text-center bg-light">9</div>
+        </div>
+
+        <!-- row 10 -->
+        <div class="row">
+          <div class="col p-2 border text-center bg-secondary text-white">1</div>
+          <div class="col p-2 border text-center bg-secondary text-white">2</div>
+          <div class="col p-2 border text-center bg-secondary text-white">3</div>
+          <div class="col p-2 border text-center bg-secondary text-white">4</div>
+          <div class="col p-2 border text-center bg-secondary text-white">5</div>
+          <div class="col p-2 border text-center bg-secondary text-white">6</div>
+          <div class="col p-2 border text-center bg-secondary text-white">7</div>
+          <div class="col p-2 border text-center bg-secondary text-white">8</div>
+          <div class="col p-2 border text-center bg-secondary text-white">9</div>
+          <div class="col p-2 border text-center bg-secondary text-white">10</div>
+        </div>
+
+        <!-- row 11 -->
+        <div class="row">
+          <div class="col p-2 border text-center bg-light">1</div>
+          <div class="col p-2 border text-center bg-light">2</div>
+          <div class="col p-2 border text-center bg-light">3</div>
+          <div class="col p-2 border text-center bg-light">4</div>
+          <div class="col p-2 border text-center bg-light">5</div>
+          <div class="col p-2 border text-center bg-light">6</div>
+          <div class="col p-2 border text-center bg-light">7</div>
+          <div class="col p-2 border text-center bg-light">8</div>
+          <div class="col p-2 border text-center bg-light">9</div>
+          <div class="col p-2 border text-center bg-light">10</div>
+          <div class="col p-2 border text-center bg-light">11</div>
+        </div>
+
+        <!-- row 12 -->
+        <div class="row">
+          <div class="col p-2 border text-center bg-secondary text-white">1</div>
+          <div class="col p-2 border text-center bg-secondary text-white">2</div>
+          <div class="col p-2 border text-center bg-secondary text-white">3</div>
+          <div class="col p-2 border text-center bg-secondary text-white">4</div>
+          <div class="col p-2 border text-center bg-secondary text-white">5</div>
+          <div class="col p-2 border text-center bg-secondary text-white">6</div>
+          <div class="col p-2 border text-center bg-secondary text-white">7</div>
+          <div class="col p-2 border text-center bg-secondary text-white">8</div>
+          <div class="col p-2 border text-center bg-secondary text-white">9</div>
+          <div class="col p-2 border text-center bg-secondary text-white">10</div>
+          <div class="col p-2 border text-center bg-secondary text-white">11</div>
+          <div class="col p-2 border text-center bg-secondary text-white">12</div>
+        </div>
+        <!-- Rows end -->
+      </div>
+    </div>
+  </div>
+</body>
+</html>

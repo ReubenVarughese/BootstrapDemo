@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Flip Grid - Bootstrap Demo</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    html { scroll-behavior: smooth; }
+    .flip-grid-inner { display: grid; grid-template-columns: repeat(5, 48px); grid-gap: 6px; justify-content: center; }
+    .flip-cell { width:48px; height:48px; background:white; border:1px solid #ccc; cursor:pointer; }
+    .flip-cell.black { background:black; }
+    /* small visual for solver press */
+    .active-press { outline: 3px solid #0d6efd; transform: scale(1.05); }
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg navbar-light bg-light">
+    <div class="container-fluid">
+      <a class="navbar-brand" href="BootstrapDemo2.html">BootstrapDemo</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarSupportedContent">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item"><a class="nav-link" href="BootstrapDemo2.html#grid">Grid</a></li>
+          <li class="nav-item"><a class="nav-link active" aria-current="page" href="#flipGrid">Flip Grid</a></li>
+          <li class="nav-item"><a class="nav-link" href="BootstrapTable.html#demoTable">Demo Table</a></li>
+          <li class="nav-item"><a class="nav-link" href="BootstrapCard.html">Card</a></li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container text-center mt-4">
+    <h1>Flip Grid</h1>
+    <p class="text-muted">Click a cell to toggle it and its orthogonal neighbors.</p>
+
+    <div class="d-flex justify-content-center mb-2">
+      <button id="resetFlipBtn" class="btn btn-sm btn-secondary">Reset Flip Grid</button>
+        <button id="solveBtn" class="btn btn-sm btn-success me-2">Solve</button>
+    </div>
+    <div id="flipGrid" class="mb-3 d-flex justify-content-center"></div>
+
+  </div>
+
+  <!-- Achievement toast -->
+  <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11">
+    <div id="achievementToast" class="toast" role="alert" aria-live="polite" aria-atomic="true">
+      <div class="toast-header">
+        <strong class="me-auto">Congrats</strong>
+        <small class="text-muted">now</small>
+        <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+      </div>
+      <div class="toast-body" id="achievementBody">You did it!</div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const flipHost = document.getElementById('flipGrid');
+      if (flipHost) {
+        const size = 5;
+        const inner = document.createElement('div');
+        inner.className = 'flip-grid-inner';
+
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            const cell = document.createElement('div');
+            cell.className = 'flip-cell';
+            cell.dataset.r = r;
+            cell.dataset.c = c;
+            cell.title = `Row ${r+1}, Col ${c+1}`;
+            inner.appendChild(cell);
+          }
+        }
+
+        inner.addEventListener('click', function (e) {
+          const el = e.target.closest('.flip-cell');
+          if (!el) return;
+          const r = parseInt(el.dataset.r, 10);
+          const c = parseInt(el.dataset.c, 10);
+          const toToggle = [ [r,c], [r-1,c], [r+1,c], [r,c-1], [r,c+1] ];
+          toToggle.forEach(([rr,cc]) => {
+            if (rr >= 0 && rr < size && cc >= 0 && cc < size) {
+              const selector = `.flip-cell[data-r="${rr}"][data-c="${cc}"]`;
+              const target = inner.querySelector(selector);
+              if (target) {
+                target.classList.toggle('black');
+              }
+            }
+          });
+
+          // After toggling, check achievement: all cells black
+          const blackCount = inner.querySelectorAll('.flip-cell.black').length;
+          if (blackCount === size * size) {
+            const achEl = document.getElementById('achievementToast');
+            if (achEl && typeof bootstrap !== 'undefined') {
+              const t = new bootstrap.Toast(achEl);
+              t.show();
+            }
+          }
+        });
+
+        flipHost.appendChild(inner);
+
+        const resetBtn = document.getElementById('resetFlipBtn');
+        if (resetBtn) {
+          resetBtn.addEventListener('click', function () {
+            inner.querySelectorAll('.flip-cell.black').forEach(function (cell) {
+              cell.classList.remove('black');
+            });
+          });
+        }
+
+          // wire solver button: compute GF(2) solution and animate presses
+          const solveBtn = document.getElementById('solveBtn');
+          if (solveBtn) {
+            solveBtn.addEventListener('click', function () {
+              // disable while running
+              solveBtn.disabled = true;
+              // build matrix A and vector b over GF(2)
+              const N = size * size;
+              function idx(r,c){ return r*size + c; }
+              const A = Array.from({length:N}, ()=> Array(N).fill(0));
+              const b = Array(N).fill(1);
+              for (let r=0;r<size;r++){
+                for (let c=0;c<size;c++){
+                  const i = idx(r,c);
+                  A[i][i] = 1;
+                  if (r>0) A[i][idx(r-1,c)] = 1;
+                  if (r<size-1) A[i][idx(r+1,c)] = 1;
+                  if (c>0) A[i][idx(r,c-1)] = 1;
+                  if (c<size-1) A[i][idx(r,c+1)] = 1;
+                }
+              }
+
+              // Gauss-Jordan over GF(2)
+              const M = A.map((row,i)=> row.concat([b[i]]));
+              let row = 0;
+              const where = Array(N).fill(-1);
+              for (let col=0; col<N && row<N; col++){
+                let sel = row;
+                while (sel < N && M[sel][col] === 0) sel++;
+                if (sel === N) continue;
+                [M[sel], M[row]] = [M[row], M[sel]];
+                where[col] = row;
+                for (let i=0;i<N;i++){
+                  if (i!==row && M[i][col]){
+                    for (let j=col;j<=N;j++) M[i][j] ^= M[row][j];
+                  }
+                }
+                row++;
+              }
+
+              const x = Array(N).fill(0);
+              for (let i=0;i<N;i++) if (where[i] !== -1) x[i] = M[where[i]][N];
+
+              // collect presses
+              const presses = [];
+              for (let i=0;i<N;i++) if (x[i]) presses.push([Math.floor(i/size), i%size]);
+
+              if (presses.length === 0){
+                // maybe already solved
+                alert('No presses needed (grid may already be all black).');
+                solveBtn.disabled = false;
+                return;
+              }
+
+              // animate presses
+              presses.forEach(([r,c], k) => {
+                setTimeout(()=>{
+                  const sel = `.flip-cell[data-r="${r}"][data-c="${c}"]`;
+                  const el = inner.querySelector(sel);
+                  if (el) {
+                    // flash effect
+                    el.classList.add('active-press');
+                    el.click();
+                    setTimeout(()=> el.classList.remove('active-press'), 180);
+                  }
+                  // re-enable after last
+                  if (k === presses.length-1) {
+                    setTimeout(()=> { solveBtn.disabled = false; }, 250);
+                  }
+                }, k * 200);
+              });
+            });
+          }
+      }
+    });
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
